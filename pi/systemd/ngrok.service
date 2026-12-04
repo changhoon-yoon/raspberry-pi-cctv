@@ -1,0 +1,14 @@
+[Unit]
+Description=ngrok tunnel for stream server
+After=network-online.target stream.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/ngrok http 8080 --domain=YOUR_NGROK_DOMAIN --log /tmp/ngrok.log --log-format logfmt
+WorkingDirectory=/home/rpi4
+Restart=always
+RestartSec=10
+User=rpi4
+
+[Install]
+WantedBy=multi-user.target

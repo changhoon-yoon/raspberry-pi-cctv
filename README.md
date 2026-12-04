@@ -8,14 +8,17 @@ CCTV PC의 HDMI 화면을 라즈베리파이로 받아 브라우저에서 확인
 
 HDMI 출력을 분배해 기존 모니터는 그대로 사용하고, 다른 출력은 USB 캡처보드를 거쳐 라즈베리파이로 전달한다. 현장 공유기는 포트포워딩을 사용할 수 없는 조건이라 구성도에서는 ngrok의 아웃바운드 터널로 외부 접속을 연결했다.
 
-영상은 캡처보드의 MJPEG를 FFmpeg에서 재인코딩 없이 가져온다. `server.js`는 최신 JPEG 한 장을 메모리에 보관하고 브라우저 요청에 응답한다. 녹화보다는 현재 화면 확인을 위한 구조다.
+영상은 캡처보드의 MJPEG를 FFmpeg에서 재인코딩 없이 가져온다. 화면 서버(`pi/stream_server.py`, `rpi-server/server.js`)는 최신 JPEG 한 장을 메모리에 보관하고 브라우저 요청에 응답한다. 녹화보다는 현재 화면 확인을 위한 구조다.
 
-구성도는 Raspberry Pi 5, Python 서버, BLE HID 기준이다. 이 저장소에는 **Node.js 서버와 USB HID 방식의 소스**가 들어 있다. Python/BLE 버전과 systemd·ngrok 설정 파일은 포함되어 있지 않다.
+구성도는 현장 설치본(Raspberry Pi 4, Python 서버, BLE HID) 기준이다. 라즈베리파이의 Python 화면 서버와 systemd·ngrok 설정은 현장 SD 카드에서 꺼내 `pi/`에 넣었다. ESP32는 **USB HID 방식의 소스**만 들어 있고, 현장에서 쓴 BLE 버전 소스는 포함되어 있지 않다.
 
 ## 소스 구성
 
 | 파일 | 내용 |
 | --- | --- |
+| `pi/stream_server.py` | 현장 설치본 화면 서버. FFmpeg 출력에서 JPEG 프레임 분리, `/`·`/snapshot`·`/stream` 제공 · 8080 포트 |
+| `pi/systemd/stream.service` | 부팅 시 `stream_server.py` 자동 실행, 종료되면 5초 뒤 재시작 |
+| `pi/systemd/ngrok.service` | 부팅 시 ngrok 터널 자동 실행 (고정 도메인은 `YOUR_NGROK_DOMAIN`으로 비움) |
 | `rpi-server/server.js` | 화면 캡처, JPEG 제공, WebSocket 중계 · 8080 포트 |
 | `rpi-server/stream-test.js` | MJPEG 스트리밍 테스트 · 8091 포트 |
 | `rpi-server/proxy.js` | ESP32의 HTTP와 WebSocket을 8080 포트로 연결 |
@@ -26,7 +29,19 @@ HDMI 출력을 분배해 기존 모니터는 그대로 사용하고, 다른 출�
 
 ## 실행
 
-### 라즈베리파이
+### 라즈베리파이 (현장 설치본, Python)
+
+Python 3와 FFmpeg만 필요하다(외부 패키지 없음). 서비스 파일은 사용자 `rpi4`, 경로 `/home/rpi4` 기준이므로 환경에 맞게 바꾼다.
+
+```sh
+cp pi/stream_server.py /home/rpi4/
+sudo cp pi/systemd/stream.service /etc/systemd/system/
+sudo systemctl enable --now stream.service
+```
+
+`ngrok.service`는 ngrok authtoken을 등록하고 `YOUR_NGROK_DOMAIN`을 본인 고정 도메인으로 바꾼 뒤 같은 방법으로 등록한다. 이 서버에는 인증이 없으므로 아래 참고 사항을 먼저 확인한다.
+
+### 라즈베리파이 (Node.js 버전)
 
 Node.js, npm, FFmpeg가 필요하다. USB 캡처보드는 `/dev/video0`, 입력은 MJPEG 1280×720으로 설정되어 있다.
 
@@ -58,8 +73,8 @@ cd rpi-server
 ESP32_IP=192.168.0.100 node proxy.js
 ```
 
-IP는 실제 ESP32 주소로 바꾼다. `proxy.js`와 `server.js`는 모두 8080 포트를 사용하므로 동시에 실행할 수 없다.
+IP는 실제 ESP32 주소로 바꾼다. `proxy.js`, `server.js`, `stream_server.py`는 모두 8080 포트를 사용하므로 동시에 실행할 수 없다.
 
 ## 참고
 
-서버에 로그인 기능은 구현되어 있지 않다. 외부 접속에는 Tailscale이나 별도 인증을 적용한 터널이 필요하다. 이 저장소의 실행 확인 범위는 JavaScript 구문 검사까지이며, 하드웨어 재검증과 지연 시간 측정은 남아 있다.
+서버에 로그인 기능은 구현되어 있지 않다. 외부 접속에는 Tailscale이나 별도 인증을 적용한 터널이 필요하다. 이 저장소의 실행 확인 범위는 JavaScript·Python 구문 검사까지이며, 하드웨어 재검증과 지연 시간 측정은 남아 있다.

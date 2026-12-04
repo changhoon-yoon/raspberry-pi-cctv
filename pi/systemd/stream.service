@@ -1,0 +1,13 @@
+[Unit]
+Description=MJPEG Stream Server
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /home/rpi4/stream_server.py
+WorkingDirectory=/home/rpi4
+Restart=always
+RestartSec=5
+User=rpi4
+
+[Install]
+WantedBy=multi-user.target
