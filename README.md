@@ -4,6 +4,12 @@ Raspberry Pi의 USB HDMI 캡처보드로 CCTV PC 화면을 웹에서 확인하�
 
 ## 설계 개요
 
+![직접 작성한 CCTV 원격 확인 및 제어 아키텍처](docs/architecture.png)
+
+위 그림은 작성자가 그린 전체 시스템 아키텍처입니다. Raspberry Pi 5 4GB, HDMI 분배 및 캡처, FFmpeg 영상 전달, Python 웹서버, ESP32-S3 BLE HID, ngrok 역방향 터널과 systemd 자동 실행을 나타냅니다.
+
+**그림과 공개 코드의 차이:** 현재 확보한 소스는 Node.js 웹서버와 ESP32-S3 USB HID 버전입니다. Python 서버, BLE HID 펌웨어, systemd 서비스 및 ngrok 배포 설정은 이 저장소에 포함되어 있지 않습니다. 아래 설명과 실행 방법은 저장소에 포함된 소스 기준입니다.
+
 CCTV PC의 HDMI 출력을 외부에서 캡처하고, 제어 입력은 USB HID로 전달합니다. 대상 PC에 별도 화면 공유 프로그램을 설치하지 않고 영상 확인과 입력 제어를 분리하는 구조입니다.
 
 ```mermaid
