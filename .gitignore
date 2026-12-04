@@ -1,0 +1,15 @@
+.pio/
+node_modules/
+.vscode/
+.claude/
+*.code-workspace
+.env
+.env.*
+!.env.example
+*.log
+__pycache__/
+recordings/
+snapshots/
+*.mp4
+*.avi
+*.img

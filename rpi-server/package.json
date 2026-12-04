@@ -1,0 +1,13 @@
+{
+  "name": "remote-mouse-server",
+  "version": "1.0.0",
+  "description": "RPi WebSocket relay server for remote mouse",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.16.0"
+  }
+}
